@@ -61,7 +61,7 @@ export const auditContract = async (code: string): Promise<AuditReport> => {
                 systemInstruction: AUDIT_SYSTEM_PROMPT,
                 responseMimeType: "application/json",
                 responseSchema: AuditSchema,
-                thinkingConfig: { thinkingBudget: 2048 } // Enable thinking for deeper audit
+                thinkingConfig: { thinkingBudget: 4096 } // Enable deep thinking for complex audit
             }
         });
 
@@ -123,6 +123,12 @@ export const generateDevOpsFiles = async (code: string): Promise<DevOpsPackage> 
                 language: "javascript",
                 content: data.testFileContent,
                 description: data.testDescription
+            },
+            ciWorkflow: {
+                filename: ".github/workflows/ci.yml",
+                language: "yaml",
+                content: data.ciWorkflowContent,
+                description: data.ciDescription || "GitHub Actions workflow for CI/CD."
             }
         };
 

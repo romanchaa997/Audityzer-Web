@@ -33,7 +33,7 @@ const CodeBlock: React.FC<{ code: string; language: string }> = ({ code }) => {
 };
 
 const DevOpsAssets: React.FC<Props> = ({ assets, isLoading }) => {
-  const [activeTab, setActiveTab] = useState<'docker' | 'test'>('docker');
+  const [activeTab, setActiveTab] = useState<'docker' | 'test' | 'ci'>('docker');
 
   if (isLoading) {
     return (
@@ -41,7 +41,7 @@ const DevOpsAssets: React.FC<Props> = ({ assets, isLoading }) => {
         <div className="text-center space-y-3">
           <div className="w-12 h-12 border-4 border-secondary border-t-transparent rounded-full animate-spin mx-auto"></div>
           <p className="text-secondary font-medium">Generating DevOps Environment...</p>
-          <p className="text-slate-500 text-sm">Writing tests and Docker configuration</p>
+          <p className="text-slate-500 text-sm">Writing tests, Dockerfile, and CI pipelines</p>
         </div>
       </div>
     );
@@ -60,10 +60,10 @@ const DevOpsAssets: React.FC<Props> = ({ assets, isLoading }) => {
 
   return (
     <div className="bg-surface rounded-lg border border-slate-700 overflow-hidden">
-      <div className="border-b border-slate-700 px-4 flex gap-6">
+      <div className="border-b border-slate-700 px-4 flex gap-6 overflow-x-auto">
         <button
           onClick={() => setActiveTab('docker')}
-          className={`py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+          className={`py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
             activeTab === 'docker'
               ? 'border-secondary text-secondary'
               : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -73,13 +73,23 @@ const DevOpsAssets: React.FC<Props> = ({ assets, isLoading }) => {
         </button>
         <button
           onClick={() => setActiveTab('test')}
-          className={`py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+          className={`py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
             activeTab === 'test'
               ? 'border-secondary text-secondary'
               : 'border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
           test/audit.test.js
+        </button>
+        <button
+          onClick={() => setActiveTab('ci')}
+          className={`py-4 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${
+            activeTab === 'ci'
+              ? 'border-secondary text-secondary'
+              : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          .github/workflows/ci.yml
         </button>
       </div>
 
@@ -101,6 +111,16 @@ const DevOpsAssets: React.FC<Props> = ({ assets, isLoading }) => {
               <p className="text-slate-400 text-sm">{assets.testFile.description}</p>
             </div>
             <CodeBlock code={assets.testFile.content} language="javascript" />
+          </div>
+        )}
+
+        {activeTab === 'ci' && (
+          <div className="space-y-4">
+             <div>
+              <h3 className="text-white font-medium mb-1">GitHub Actions Workflow</h3>
+              <p className="text-slate-400 text-sm">{assets.ciWorkflow.description}</p>
+            </div>
+            <CodeBlock code={assets.ciWorkflow.content} language="yaml" />
           </div>
         )}
       </div>

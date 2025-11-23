@@ -33,6 +33,22 @@ export interface GeneratedAsset {
 export interface DevOpsPackage {
   dockerfile: GeneratedAsset;
   testFile: GeneratedAsset;
+  ciWorkflow: GeneratedAsset;
+}
+
+export interface User {
+  id: string;
+  username: string;
+  avatar?: string;
+}
+
+export interface SavedProject {
+  id: string;
+  name: string;
+  timestamp: number;
+  contractCode: string;
+  auditResult: AuditReport;
+  devOpsAssets: DevOpsPackage | null;
 }
 
 // Schema for structured output from Gemini
@@ -68,8 +84,10 @@ export const DevOpsSchema = {
   properties: {
     dockerfileContent: { type: Type.STRING, description: "The complete content of the Dockerfile." },
     testFileContent: { type: Type.STRING, description: "The complete content of the Jest test file." },
+    ciWorkflowContent: { type: Type.STRING, description: "The complete content of the GitHub Actions CI workflow YAML." },
     dockerDescription: { type: Type.STRING, description: "Explanation of the Docker setup." },
-    testDescription: { type: Type.STRING, description: "Explanation of the test strategy." }
+    testDescription: { type: Type.STRING, description: "Explanation of the test strategy." },
+    ciDescription: { type: Type.STRING, description: "Explanation of the CI/CD pipeline." }
   },
-  required: ["dockerfileContent", "testFileContent"]
+  required: ["dockerfileContent", "testFileContent", "ciWorkflowContent"]
 };

@@ -1,20 +1,95 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import CodeEditor from './components/CodeEditor';
 import VulnerabilityList from './components/VulnerabilityList';
 import DevOpsAssets from './components/DevOpsAssets';
 import SecurityScore from './components/SecurityScore';
+import LoginScreen from './components/LoginScreen';
+import ProjectHistory from './components/ProjectHistory';
 import { auditContract, generateDevOpsFiles } from './services/geminiService';
-import { AuditReport, DevOpsPackage } from './types';
+import { AuditReport, DevOpsPackage, User, SavedProject } from './types';
 import { SAMPLE_CONTRACT } from './constants';
 import { Play, RefreshCw, Zap, ShieldAlert, FileJson } from 'lucide-react';
 
 const App: React.FC = () => {
+  // Auth State
+  const [user, setUser] = useState<User | null>(null);
+  
+  // App Data State
   const [contractCode, setContractCode] = useState<string>(SAMPLE_CONTRACT);
   const [isAuditing, setIsAuditing] = useState(false);
   const [auditResult, setAuditResult] = useState<AuditReport | null>(null);
   const [devOpsAssets, setDevOpsAssets] = useState<DevOpsPackage | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Project/History State
+  const [projects, setProjects] = useState<SavedProject[]>([]);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+
+  // Load user and projects from localStorage on mount
+  useEffect(() => {
+    const storedUser = localStorage.getItem('audityzer_user');
+    if (storedUser) {
+      const parsedUser = JSON.parse(storedUser);
+      setUser(parsedUser);
+      loadProjects(parsedUser.id);
+    }
+  }, []);
+
+  const loadProjects = (userId: string) => {
+    const storedProjects = localStorage.getItem(`audityzer_projects_${userId}`);
+    if (storedProjects) {
+      setProjects(JSON.parse(storedProjects));
+    } else {
+      setProjects([]);
+    }
+  };
+
+  const handleLogin = (newUser: User) => {
+    setUser(newUser);
+    localStorage.setItem('audityzer_user', JSON.stringify(newUser));
+    loadProjects(newUser.id);
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    localStorage.removeItem('audityzer_user');
+    setProjects([]);
+    setAuditResult(null);
+    setDevOpsAssets(null);
+    setContractCode(SAMPLE_CONTRACT);
+  };
+
+  const handleSaveProject = (result: AuditReport, assets: DevOpsPackage, code: string) => {
+    if (!user) return;
+
+    const newProject: SavedProject = {
+      id: crypto.randomUUID(),
+      name: `Audit ${new Date().toLocaleString()}`,
+      timestamp: Date.now(),
+      contractCode: code,
+      auditResult: result,
+      devOpsAssets: assets
+    };
+
+    const updatedProjects = [newProject, ...projects];
+    setProjects(updatedProjects);
+    localStorage.setItem(`audityzer_projects_${user.id}`, JSON.stringify(updatedProjects));
+  };
+
+  const handleDeleteProject = (id: string) => {
+    if (!user) return;
+    const updatedProjects = projects.filter(p => p.id !== id);
+    setProjects(updatedProjects);
+    localStorage.setItem(`audityzer_projects_${user.id}`, JSON.stringify(updatedProjects));
+  };
+
+  const handleSelectProject = (project: SavedProject) => {
+    setContractCode(project.contractCode);
+    setAuditResult(project.auditResult);
+    setDevOpsAssets(project.devOpsAssets);
+    setIsHistoryOpen(false);
+  };
 
   const handleAudit = useCallback(async () => {
     if (!contractCode.trim()) return;
@@ -25,7 +100,7 @@ const App: React.FC = () => {
     setDevOpsAssets(null);
 
     try {
-      // Run both operations in parallel for better UX, though they might finish at different times
+      // Run both operations in parallel
       const auditPromise = auditContract(contractCode);
       const devOpsPromise = generateDevOpsFiles(contractCode);
 
@@ -33,17 +108,34 @@ const App: React.FC = () => {
 
       setAuditResult(audit);
       setDevOpsAssets(assets);
+
+      // Auto-save to history
+      handleSaveProject(audit, assets, contractCode);
+
     } catch (err) {
       setError("Failed to process request. Please check your API Key and try again.");
       console.error(err);
     } finally {
       setIsAuditing(false);
     }
-  }, [contractCode]);
+  }, [contractCode, user, projects]); // Added dependencies for save logic
+
+  // Render Login Screen if not authenticated
+  if (!user) {
+    return <LoginScreen onLogin={handleLogin} />;
+  }
 
   return (
     <div className="min-h-screen bg-background text-slate-200 font-sans">
-      <Navbar />
+      <Navbar user={user} onLogout={handleLogout} onToggleHistory={() => setIsHistoryOpen(true)} />
+      
+      <ProjectHistory 
+        isOpen={isHistoryOpen} 
+        onClose={() => setIsHistoryOpen(false)}
+        projects={projects}
+        onSelect={handleSelectProject}
+        onDelete={handleDeleteProject}
+      />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header Actions */}
@@ -147,7 +239,7 @@ const App: React.FC = () => {
               </div>
             )}
 
-            {/* 3. Generated DevOps Assets (The User Request) */}
+            {/* 3. Generated DevOps Assets */}
             {(devOpsAssets || isAuditing) && (
                <div>
                 <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
