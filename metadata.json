@@ -1,0 +1,5 @@
+{
+  "name": "Audityzer Web",
+  "description": "AI-powered Smart Contract Auditor and DevOps generator. Audits Solidity/Rust contracts and generates integration tests and Dockerfiles.",
+  "requestFramePermissions": []
+}
